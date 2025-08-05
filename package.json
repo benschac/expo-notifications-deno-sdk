@@ -6,8 +6,8 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "version": "yarn changeset version",
-    "test": "deno test",
-    "test:watch": "deno test --watch",
+    "test": "deno test --allow-env",
+    "test:watch": "deno test --allow-env --watch",
     "typecheck": "deno check src/**/*.ts test/**/*.ts",
     "lint": "deno lint"
   },
