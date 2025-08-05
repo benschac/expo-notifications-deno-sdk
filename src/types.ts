@@ -30,10 +30,10 @@ export type ExpoPushMessage = {
     | string
     | null
     | {
-        critical?: boolean;
-        name?: string | null;
-        volume?: number;
-      };
+      critical?: boolean;
+      name?: string | null;
+      volume?: number;
+    };
   ttl?: number;
   expiration?: number;
   priority?: "default" | "normal" | "high";
@@ -78,10 +78,18 @@ export type ExpoPushErrorReceipt = {
       | "InvalidCredentials"
       | "MessageRateExceeded"
       | "MessageTooBig"
-      | "ProviderError";
+      | "ProviderError"
+      | "MismatchSenderId"
+      // Be future-proof:
+      // deno-lint-ignore ban-types
+      | (string & {});
     expoPushToken?: string;
+    // Internal field used only by developers working on Expo
+    // deno-lint-ignore no-explicit-any
+    __debug?: any;
   };
   // Internal field used only by developers working on Expo
+  // deno-lint-ignore no-explicit-any
   __debug?: any;
 };
 
@@ -93,9 +101,9 @@ export type RequestOptions = {
   shouldCompress: (body: string) => boolean;
 };
 
-export type ApiResult = {
+export type ApiResult<T = unknown> = {
   errors?: ApiResultError[];
-  data?: any;
+  data?: T;
 };
 
 export type ApiResultError = {
