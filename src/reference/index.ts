@@ -1,3 +1,5 @@
+// Reference implementation of the Expo SDK for Node.js
+// deno-lint-ignore-file
 /**
  * expo-server-sdk
  *
@@ -35,7 +37,7 @@ export class Expo {
   constructor(options: Partial<ExpoClientOptions> = {}) {
     this.httpAgent = options.httpAgent;
     this.limitConcurrentRequests = promiseLimit(
-      options.maxConcurrentRequests ?? defaultConcurrentRequestLimit
+      options.maxConcurrentRequests ?? defaultConcurrentRequestLimit,
     );
     this.retryMinTimeout = options.retryMinTimeout ?? requestRetryMinTimeout;
     this.accessToken = options.accessToken;
@@ -52,7 +54,7 @@ export class Expo {
         token.startsWith("ExpoPushToken[")) &&
         token.endsWith("]")) ||
         /^[a-z\d]{8}-[a-z\d]{4}-[a-z\d]{4}-[a-z\d]{4}-[a-z\d]{12}$/i.test(
-          token
+          token,
         ))
     );
   }
@@ -69,7 +71,7 @@ export class Expo {
    * sized chunks.
    */
   async sendPushNotificationsAsync(
-    messages: ExpoPushMessage[]
+    messages: ExpoPushMessage[],
   ): Promise<ExpoPushTicket[]> {
     const url = new URL(sendApiUrl);
     // Only append the useFcmV1 option if the option is set to false
@@ -100,7 +102,7 @@ export class Expo {
           retries: 2,
           factor: 2,
           minTimeout: this.retryMinTimeout,
-        }
+        },
       );
     });
 
@@ -108,7 +110,7 @@ export class Expo {
       const apiError: ExtensibleError = new Error(
         `Expected Expo to respond with ${actualMessagesCount} ${
           actualMessagesCount === 1 ? "ticket" : "tickets"
-        } but got ${data.length}`
+        } but got ${data.length}`,
       );
       apiError["data"] = data;
       throw apiError;
@@ -118,7 +120,7 @@ export class Expo {
   }
 
   async getPushNotificationReceiptsAsync(
-    receiptIds: ExpoPushReceiptId[]
+    receiptIds: ExpoPushReceiptId[],
   ): Promise<{ [id: string]: ExpoPushReceipt }> {
     const data = await this.requestAsync(getReceiptsApiUrl, {
       httpMethod: "post",
@@ -130,7 +132,7 @@ export class Expo {
 
     if (!data || typeof data !== "object" || Array.isArray(data)) {
       const apiError: ExtensibleError = new Error(
-        `Expected Expo to respond with a map from receipt IDs to receipts but received data of another type`
+        `Expected Expo to respond with a map from receipt IDs to receipts but received data of another type`,
       );
       apiError["data"] = data;
       throw apiError;
@@ -186,7 +188,7 @@ export class Expo {
   }
 
   chunkPushNotificationReceiptIds(
-    receiptIds: ExpoPushReceiptId[]
+    receiptIds: ExpoPushReceiptId[],
   ): ExpoPushReceiptId[][] {
     return this.chunkItems(receiptIds, pushNotificationReceiptChunkLimit);
   }
@@ -211,7 +213,7 @@ export class Expo {
 
   private async requestAsync(
     url: string,
-    options: RequestOptions
+    options: RequestOptions,
   ): Promise<any> {
     let requestBody: string | Buffer | undefined;
 
@@ -256,7 +258,7 @@ export class Expo {
     try {
       result = JSON.parse(textBody);
     } catch {
-      const apiError = await this.getTextResponseErrorAsync(response, textBody);
+      const apiError = this.getTextResponseErrorAsync(response, textBody);
       throw apiError;
     }
 
@@ -269,14 +271,14 @@ export class Expo {
   }
 
   private async parseErrorResponseAsync(
-    response: FetchResponse
+    response: FetchResponse,
   ): Promise<Error> {
     const textBody = await response.text();
     let result: ApiResult;
     try {
       result = JSON.parse(textBody);
     } catch {
-      return await this.getTextResponseErrorAsync(response, textBody);
+      return this.getTextResponseErrorAsync(response, textBody);
     }
 
     if (
@@ -284,9 +286,9 @@ export class Expo {
       !Array.isArray(result.errors) ||
       !result.errors.length
     ) {
-      const apiError: ExtensibleError = await this.getTextResponseErrorAsync(
+      const apiError: ExtensibleError = this.getTextResponseErrorAsync(
         response,
-        textBody
+        textBody,
       );
       apiError["errorData"] = result;
       return apiError;
@@ -297,11 +299,11 @@ export class Expo {
 
   private async getTextResponseErrorAsync(
     response: FetchResponse,
-    text: string
+    text: string,
   ): Promise<Error> {
     const apiError: ExtensibleError = new Error(
       `Expo responded with an error with status code ${response.status}: ` +
-        text
+        text,
     );
     apiError["statusCode"] = response.status;
     apiError["errorText"] = text;
@@ -314,7 +316,7 @@ export class Expo {
    */
   private getErrorFromResult(
     response: FetchResponse,
-    result: ApiResult
+    result: ApiResult,
   ): Error {
     const noErrorsMessage = `Expected at least one error from Expo`;
     assert(result.errors, noErrorsMessage);
@@ -383,10 +385,10 @@ export type ExpoPushMessage = {
     | string
     | null
     | {
-        critical?: boolean;
-        name?: string | null;
-        volume?: number;
-      };
+      critical?: boolean;
+      name?: string | null;
+      volume?: number;
+    };
   ttl?: number;
   expiration?: number;
   priority?: "default" | "normal" | "high";
