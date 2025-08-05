@@ -1,19 +1,24 @@
 # Expo Notifications Deno SDK
 
-A Deno port of the official [expo-server-sdk-node](https://github.com/expo/expo-server-sdk-node) for sending push notifications. This SDK maintains full API compatibility with the Node.js version while leveraging Deno's built-in features and Web Standards APIs.
+A Deno port of the official
+[expo-server-sdk-node](https://github.com/expo/expo-server-sdk-node) for sending
+push notifications. This SDK maintains full API compatibility with the Node.js
+version while leveraging Deno's built-in features and Web Standards APIs.
 
 ## Features
 
 - 🚀 **Zero Dependencies** - Uses only Deno standard library and Web APIs
 - 🔒 **Type-Safe** - Full TypeScript support with enhanced type definitions
-- 🌐 **Runtime Agnostic** - Works in Deno CLI, Deno Deploy, and Supabase Edge Functions
+- 🌐 **Runtime Agnostic** - Works in Deno CLI, Deno Deploy, and Supabase Edge
+  Functions
 - ⚡ **Performance Optimized** - Streaming compression, connection pooling ready
 - 🛡️ **Production Ready** - Robust error handling, retries, and rate limiting
 
 ## Installation
 
 ```typescript
-import { Expo } from "https://deno.land/x/expo_notifications/mod.ts";
+// Replace <your_module> once the module is published to deno.land/x
+import { Expo } from "https://deno.land/x/<your_module>/mod.ts";
 ```
 
 ## Usage
@@ -34,10 +39,10 @@ if (!Expo.isExpoPushToken(pushToken)) {
 const messages = [
   {
     to: pushToken,
-    sound: 'default',
-    body: 'This is a test notification',
-    data: { withSome: 'data' },
-  }
+    sound: "default",
+    body: "This is a test notification",
+    data: { withSome: "data" },
+  },
 ];
 
 // Send notifications in chunks
@@ -57,20 +62,22 @@ for (const chunk of chunks) {
 // notifications to Apple or Google (usually quickly, but allow the service
 // up to 30 minutes when under load), fetch the receipts
 const receiptIds = tickets
-  .filter(ticket => ticket.status === 'ok')
-  .map(ticket => ticket.id);
+  .filter((ticket) => ticket.status === "ok")
+  .map((ticket) => ticket.id);
 
 const receiptIdChunks = expo.chunkPushNotificationReceiptIds(receiptIds);
 
 for (const chunk of receiptIdChunks) {
   try {
     const receipts = await expo.getPushNotificationReceiptsAsync(chunk);
-    
+
     // The receipts object contains receipt IDs as keys
     for (const receiptId in receipts) {
       const receipt = receipts[receiptId];
-      if (receipt.status === 'error') {
-        console.error(`There was an error sending a notification: ${receipt.message}`);
+      if (receipt.status === "error") {
+        console.error(
+          `There was an error sending a notification: ${receipt.message}`,
+        );
         if (receipt.details && receipt.details.error) {
           console.error(`The error code is ${receipt.details.error}`);
         }
@@ -84,7 +91,8 @@ for (const chunk of receiptIdChunks) {
 
 ## Compression Utilities
 
-The SDK includes Web Streams-based compression utilities optimized for Supabase Edge Functions and other modern JavaScript runtimes.
+The SDK includes Web Streams-based compression utilities optimized for Supabase
+Edge Functions and other modern JavaScript runtimes.
 
 ### Basic Usage
 
@@ -92,7 +100,7 @@ The SDK includes Web Streams-based compression utilities optimized for Supabase 
 import {
   maybeGzipJson,
   mergeCompressionHeaders,
-} from "./src/utils/compression.ts";
+} from "https://deno.land/x/<your_module>/src/utils/compression.ts";
 
 // Compress your data (automatically applies gzip if > 1KB)
 const { body, headers } = await maybeGzipJson(data);
@@ -125,7 +133,7 @@ const result = await maybeGzipJson(data, {
 import {
   createCompressionAwareRequest,
   mergeCompressionHeaders,
-} from "./src/utils/compression.ts";
+} from "https://deno.land/x/<your_module>/src/utils/compression.ts";
 
 const { body, headers } = await createCompressionAwareRequest(messages, {
   useStreaming: true,
@@ -139,7 +147,7 @@ await fetch("https://exp.host/--/api/v2/push/send", {
       // optionally: "accept-encoding": "gzip, deflate",
       ...(token && { authorization: `Bearer ${token}` }),
     },
-    headers
+    headers,
   ),
   body,
 });
@@ -148,7 +156,7 @@ await fetch("https://exp.host/--/api/v2/push/send", {
 ### Decompression
 
 ```typescript
-import { getBodyAsString } from "./src/utils/compression.ts";
+import { getBodyAsString } from "https://deno.land/x/<your_module>/src/utils/compression.ts";
 
 // Decompress response if needed
 const textContent = await getBodyAsString(compressionResult);
@@ -157,7 +165,8 @@ const textContent = await getBodyAsString(compressionResult);
 ### API Reference
 
 - `maybeGzipJson<T>(value: T, options?)` - Compresses JSON if above threshold
-- `mergeCompressionHeaders(base, compression)` - Merges headers for fetch requests
+- `mergeCompressionHeaders(base, compression)` - Merges headers for fetch
+  requests
 - `getBodyAsString(response)` - Safely decompresses response body
 - `DEFAULT_GZIP_THRESHOLD` - Default compression threshold (1024 bytes)
 - `isCompressed(response)` - Type guard for compression state
@@ -174,39 +183,47 @@ const textContent = await getBodyAsString(compressionResult);
 
 ### Enhanced Utility Functions
 
-This SDK includes production-ready utility implementations that provide robust functionality with zero external dependencies:
+This SDK includes production-ready utility implementations that provide robust
+functionality with zero external dependencies:
 
 #### Compression Utility (`compression.ts`)
 
-The compression utility provides transparent gzip compression with graceful fallback:
+The compression utility provides transparent gzip compression with graceful
+fallback:
 
-- **Strong Type Safety**: Includes `JsonValue`, `JsonObject`, and `JsonSerializable` types for JSON-safe data structures
-- **Discriminated Unions**: `CompressionResponse` type ensures compile-time safety when handling compressed vs uncompressed data
-- **Dual Strategies**: 
+- **Strong Type Safety**: Includes `JsonValue`, `JsonObject`, and
+  `JsonSerializable` types for JSON-safe data structures
+- **Discriminated Unions**: `CompressionResponse` type ensures compile-time
+  safety when handling compressed vs uncompressed data
+- **Dual Strategies**:
   - Streaming compression for lower memory usage
   - Buffered compression when content-length headers are required
-- **Automatic Feature Detection**: Falls back to uncompressed payloads when CompressionStream is unavailable
+- **Automatic Feature Detection**: Falls back to uncompressed payloads when
+  CompressionStream is unavailable
 - **Helper Functions**:
   - `isCompressed()` - Type guard for checking compression state
   - `mergeCompressionHeaders()` - Safely merge compression-related headers
-  - `createRequestHeaders()` - Build complete request headers with proper encoding
+  - `createRequestHeaders()` - Build complete request headers with proper
+    encoding
   - `getBodyAsString()` - Transparently decompress response bodies
 
 #### Concurrency Utility (`concurrency.ts`)
 
-A full-featured promise concurrency limiter that matches `promise-limit` behavior:
+A full-featured promise concurrency limiter that matches `promise-limit`
+behavior:
 
 - **Enhanced API**: Includes a `map()` method for concurrent array processing
-- **Queue Monitoring**: Real-time visibility into pending tasks via the `queue` property
+- **Queue Monitoring**: Real-time visibility into pending tasks via the `queue`
+  property
 - **Flexible Limits**: Set to 0 or undefined for unlimited concurrency
 - **Fail-Fast**: Stops scheduling new tasks on first rejection
 - **Usage Example**:
   ```typescript
   const limit = promiseLimit(3); // Max 3 concurrent operations
-  
+
   // Process array with concurrency limit
   const results = await limit.map(urls, (url) => fetch(url));
-  
+
   // Check queue status
   console.log(`${limit.queue} tasks waiting`);
   ```
@@ -224,7 +241,7 @@ Implements exponential backoff with fine-grained control:
     async (retry, attempt) => {
       const response = await fetch(url);
       if (response.status === 429) {
-        retry(new Error('Rate limited'));
+        retry(new Error("Rate limited"));
       }
       return response;
     },
@@ -232,18 +249,22 @@ Implements exponential backoff with fine-grained control:
       retries: 3,
       factor: 2,
       minTimeout: 1000,
-      maxTimeout: 30000
-    }
+      maxTimeout: 30000,
+    },
   );
   ```
 
 ### Benefits
 
-- **Zero External Dependencies**: All utilities are implemented using Web Standards APIs
-- **Full TypeScript Support**: Comprehensive type definitions with IntelliSense support
-- **Runtime Agnostic**: Works in Deno, Node.js (with experimental web streams), and browsers
+- **Zero External Dependencies**: All utilities are implemented using Web
+  Standards APIs
+- **Full TypeScript Support**: Comprehensive type definitions with IntelliSense
+  support
+- **Runtime Agnostic**: Works in Deno, Node.js (with experimental web streams),
+  and browsers
 - **Production Ready**: Battle-tested error handling and edge case management
-- **Performance Optimized**: Module-level instance caching and efficient algorithms
+- **Performance Optimized**: Module-level instance caching and efficient
+  algorithms
 
 ## API Reference
 
@@ -252,8 +273,10 @@ Implements exponential backoff with fine-grained control:
 Create a new Expo SDK client.
 
 Options:
+
 - `accessToken` (string): Your Expo access token
-- `maxConcurrentRequests` (number): Maximum concurrent HTTP requests (default: 6)
+- `maxConcurrentRequests` (number): Maximum concurrent HTTP requests
+  (default: 6)
 - `retryMinTimeout` (number): Minimum retry timeout in ms (default: 1000)
 
 ### `Expo.isExpoPushToken(token)`
@@ -266,11 +289,13 @@ Send push notifications. Returns an array of push tickets.
 
 ### `expo.getPushNotificationReceiptsAsync(receiptIds)`
 
-Retrieve push notification receipts. Returns an object mapping receipt IDs to receipts.
+Retrieve push notification receipts. Returns an object mapping receipt IDs to
+receipts.
 
 ### `expo.chunkPushNotifications(messages)`
 
-Split an array of messages into chunks for sending. Handles multi-recipient messages correctly.
+Split an array of messages into chunks for sending. Handles multi-recipient
+messages correctly.
 
 ### `expo.chunkPushNotificationReceiptIds(receiptIds)`
 
