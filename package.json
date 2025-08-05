@@ -5,7 +5,11 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "version": "yarn changeset version"
+    "version": "yarn changeset version",
+    "test": "deno test",
+    "test:watch": "deno test --watch",
+    "typecheck": "deno check src/**/*.ts test/**/*.ts",
+    "lint": "deno lint"
   },
   "devDependencies": {
     "@types/bun": "latest",

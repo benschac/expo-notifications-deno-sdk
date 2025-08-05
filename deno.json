@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
-    "lib": ["deno.ns", "esnext"],
+    "lib": ["deno.ns", "deno.unstable", "dom", "esnext"],
     "strict": true
   },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.0"
+  },
+  "nodeModulesDir": true,
   "include": ["src/**/*.ts", "test/**/*.ts"]
 }
